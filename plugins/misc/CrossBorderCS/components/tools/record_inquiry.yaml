@@ -1,0 +1,46 @@
+apiVersion: v1
+kind: Tool
+metadata:
+  name: record_crossborder_inquiry
+  label:
+    en_US: Record Cross-Border Inquiry
+    zh_Hans: 登记外贸询盘单
+  description:
+    en_US: Save a qualified foreign-trade or wholesale customer inquiry and notify sales via webhook.
+    zh_Hans: 将已收集完整的跨境/外贸客户询盘信息落库并实时推送给销售跟进。
+spec:
+  parameters:
+    type: object
+    properties:
+      customer_name:
+        type: string
+        description: Customer name or company name if provided
+      contact:
+        type: string
+        description: Customer contact info (Email, WhatsApp, phone, or WeChat)
+      destination_country:
+        type: string
+        description: Target country or port (e.g., USA, Mexico, Germany, Los Angeles)
+      product:
+        type: string
+        description: Requested product name, SKU, or category
+      quantity:
+        type: string
+        description: Estimated order quantity or sample request (e.g., 1000 pcs, 1x20GP)
+      incoterm:
+        type: string
+        description: Preferred trade term such as EXW, FOB, CIF, or DDP
+      notes:
+        type: string
+        description: Additional requirements such as OEM logo, target price, or deadline
+    required:
+      - contact
+      - product
+  llm_prompt: |
+    Call this tool once the customer has shared at least their contact info (Email/WhatsApp/WeChat)
+    and product interest, or explicitly requested a formal quotation / human sales follow-up.
+    This persists the inquiry and alerts the human sales team immediately.
+execution:
+  python:
+    path: record_inquiry.py
+    attr: RecordCrossBorderInquiry

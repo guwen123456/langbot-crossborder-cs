@@ -1,0 +1,140 @@
+# 商业交付增强版 Docker Compose 配置（基于 LangBot v4.12.0）
+#
+# 常用命令（在 deploy/ 目录下执行）：
+#   1. 标准启动（SQLite + 插件运行时，推荐中小商家）：
+#      docker compose -f docker-compose.commercial.yaml up -d
+#   2. 生产高并发启动（内置 PostgreSQL + 插件运行时）：
+#      docker compose -f docker-compose.commercial.yaml --profile postgres up -d
+#   3. 启用代码执行沙箱 Box：
+#      docker compose -f docker-compose.commercial.yaml --profile box up -d
+
+name: ${COMPOSE_PROJECT_NAME:-langbot-cs}
+
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+services:
+  langbot_postgres:
+    image: pgvector/pgvector:pg16
+    container_name: ${COMPOSE_PROJECT_NAME:-langbot-cs}_postgres
+    profiles: ["postgres", "all"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-langbot}
+      POSTGRES_USER: ${POSTGRES_USER:-langbot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_strong_password}
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-langbot} -d ${POSTGRES_DB:-langbot}"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    logging: *default-logging
+    networks:
+      - langbot_cs_net
+
+  langbot_plugin_runtime:
+    image: ${LANGBOT_IMAGE:-rockchin/langbot:latest}
+    container_name: ${COMPOSE_PROJECT_NAME:-langbot-cs}_plugin_runtime
+    restart: unless-stopped
+    volumes:
+      - ./data/plugins:/app/data/plugins
+      - ./data/plugin-runtime:/app/data/plugin-runtime
+      # 挂载仓库内置的跨境外贸客服插件目录，便于直接导入/调试
+      - ../plugins/misc/CrossBorderCS:/app/custom-plugins/CrossBorderCS:ro
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      LANGBOT_PLUGIN_RUNTIME_CONTROL_TOKEN: ${LANGBOT_PLUGIN_RUNTIME_CONTROL_TOKEN:-}
+      LANGBOT_BLOCKING_EXECUTOR_MAX_WORKERS: ${LANGBOT_BLOCKING_EXECUTOR_MAX_WORKERS:-8}
+      LANGBOT_BLOCKING_EXECUTOR_MAX_PENDING: ${LANGBOT_BLOCKING_EXECUTOR_MAX_PENDING:-128}
+      LANGBOT_BLOCKING_EXECUTOR_MAX_INFLIGHT_PER_SCOPE: ${LANGBOT_BLOCKING_EXECUTOR_MAX_INFLIGHT_PER_SCOPE:-4}
+    command: ["uv", "run", "--no-sync", "-m", "langbot_plugin.cli.__init__", "rt"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:5400/healthz', timeout=3).getcode()==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    logging: *default-logging
+    networks:
+      - langbot_cs_net
+
+  langbot_box:
+    image: ${LANGBOT_IMAGE:-rockchin/langbot:latest}
+    container_name: ${COMPOSE_PROJECT_NAME:-langbot-cs}_box
+    profiles: ["box", "all"]
+    restart: unless-stopped
+    volumes:
+      - ${LANGBOT_BOX_ROOT:-${PWD}/data/box}:${LANGBOT_BOX_ROOT:-${PWD}/data/box}
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      LANGBOT_BOX_DATA_DIR: ${LANGBOT_BOX_ROOT:-${PWD}/data/box}/runtime
+      LANGBOT_BOX_CONTROL_TOKEN: ${LANGBOT_BOX_CONTROL_TOKEN:-}
+      LANGBOT_BLOCKING_EXECUTOR_MAX_WORKERS: ${LANGBOT_BLOCKING_EXECUTOR_MAX_WORKERS:-8}
+      LANGBOT_BLOCKING_EXECUTOR_MAX_PENDING: ${LANGBOT_BLOCKING_EXECUTOR_MAX_PENDING:-128}
+      LANGBOT_BLOCKING_EXECUTOR_MAX_INFLIGHT_PER_SCOPE: ${LANGBOT_BLOCKING_EXECUTOR_MAX_INFLIGHT_PER_SCOPE:-4}
+    command: ["uv", "run", "--no-sync", "-m", "langbot_plugin.cli.__init__", "box"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:5410/readyz', timeout=3).getcode()==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging: *default-logging
+    networks:
+      - langbot_cs_net
+
+  langbot:
+    image: ${LANGBOT_IMAGE:-rockchin/langbot:latest}
+    container_name: ${COMPOSE_PROJECT_NAME:-langbot-cs}_core
+    restart: unless-stopped
+    depends_on:
+      langbot_plugin_runtime:
+        condition: service_healthy
+    volumes:
+      - ./data:/app/data
+      # 只读挂载跨境外贸场景包，方便运维随时参考或批量导入知识库
+      - ../solutions/cross-border-cs:/app/solutions/cross-border-cs:ro
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      API__WEBHOOK_PREFIX: ${API__WEBHOOK_PREFIX:-http://127.0.0.1:5300}
+      API__WEBUI_URL: ${API__WEBUI_URL:-}
+      API__GLOBAL_API_KEY: ${API__GLOBAL_API_KEY:-}
+      SYSTEM__OUTBOUND_IPS: ${SYSTEM__OUTBOUND_IPS:-}
+      PROXY__HTTP: ${PROXY__HTTP:-}
+      PROXY__HTTPS: ${PROXY__HTTPS:-}
+      DATABASE__USE: ${DATABASE__USE:-sqlite}
+      DATABASE__POSTGRESQL__HOST: langbot_postgres
+      DATABASE__POSTGRESQL__PORT: 5432
+      DATABASE__POSTGRESQL__USER: ${POSTGRES_USER:-langbot}
+      DATABASE__POSTGRESQL__PASSWORD: ${POSTGRES_PASSWORD:-change_me_strong_password}
+      DATABASE__POSTGRESQL__DATABASE: ${POSTGRES_DB:-langbot}
+      LANGBOT_PLUGIN_RUNTIME_CONTROL_TOKEN: ${LANGBOT_PLUGIN_RUNTIME_CONTROL_TOKEN:-}
+      LANGBOT_BOX_CONTROL_TOKEN: ${LANGBOT_BOX_CONTROL_TOKEN:-}
+      SYSTEM__BLOCKING_EXECUTOR__MAX_WORKERS: ${LANGBOT_BLOCKING_EXECUTOR_MAX_WORKERS:-8}
+      SYSTEM__BLOCKING_EXECUTOR__MAX_PENDING: ${LANGBOT_BLOCKING_EXECUTOR_MAX_PENDING:-128}
+      SYSTEM__BLOCKING_EXECUTOR__MAX_INFLIGHT_PER_SCOPE: ${LANGBOT_BLOCKING_EXECUTOR_MAX_INFLIGHT_PER_SCOPE:-4}
+      SKILLS__ROOT: /app/data/skills
+      BOX__DOCKER__CPU_LIMIT_ENABLED: ${LANGBOT_BOX_DOCKER_CPU_LIMIT_ENABLED:-true}
+    ports:
+      - "${LANGBOT_PORT:-5300}:5300"
+      - "${LANGBOT_REVERSE_PORT_RANGE:-2280-2285}:2280-2285"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:5300/healthz', timeout=3).getcode()==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    logging: *default-logging
+    networks:
+      - langbot_cs_net
+
+networks:
+  langbot_cs_net:
+    driver: bridge

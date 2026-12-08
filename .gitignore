@@ -77,3 +77,10 @@ r.ps1
 
 # SDK project template (sdk/) ships an editor config example
 !sdk/src/langbot_plugin/assets/templates/.vscode
+
+# 跨境外贸商业交付版：保留场景提示词模板，忽略客户环境敏感数据与备份
+!solutions/cross-border-cs/prompts/
+!solutions/cross-border-cs/prompts/**
+deploy/.env
+deploy/data/
+deploy/backups/

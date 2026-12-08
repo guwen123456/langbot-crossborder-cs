@@ -1,0 +1,13 @@
+LangBot Cross-Border CS Commercial Delivery Edition
+Copyright (c) 2026 guwen123456
+
+This product includes software developed by the LangBot project
+(https://github.com/langbot-app/LangBot), licensed under the Apache License, Version 2.0.
+
+Modifications and additions in this repository:
+- Added CrossBorderCS plugin (`plugins/misc/CrossBorderCS/`) for multilingual foreign-trade
+  inquiry capture, tiered quote estimation, and Feishu/WeCom/DingTalk human handoff alerts.
+- Added cross-border B2B/B2C prompt packs, knowledge-base templates, and night-shift SOP
+  guides (`solutions/cross-border-cs/`).
+- Added commercial deployment manifests, environment templates, backup/management scripts,
+  and Chinese delivery documentation (`deploy/`, `DEPLOYMENT_CN.md`).

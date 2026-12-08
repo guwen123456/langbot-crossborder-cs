@@ -1,0 +1,40 @@
+apiVersion: v1
+kind: Tool
+metadata:
+  name: estimate_trade_quote
+  label:
+    en_US: Estimate Trade Quote
+    zh_Hans: 估算外贸阶梯报价
+  description:
+    en_US: Calculate a tiered wholesale quote estimate and shipping lead-time range by Incoterm and destination region.
+    zh_Hans: 根据基准单价、采购数量、贸易条款与目的地区域，精确计算阶梯参考报价与参考物流时效。
+spec:
+  parameters:
+    type: object
+    properties:
+      unit_price:
+        type: number
+        description: Base EXW unit price from the product catalog
+      quantity:
+        type: integer
+        description: Order quantity in pieces/units
+      incoterm:
+        type: string
+        description: Trade term (EXW, FOB, CIF, CFR, DAP, DDP). Defaults to FOB.
+      destination_region:
+        type: string
+        description: Destination region key (north_america, europe, latin_america, southeast_asia, middle_east, other)
+      currency:
+        type: string
+        description: Currency code such as USD, EUR, CNY
+    required:
+      - unit_price
+      - quantity
+  llm_prompt: |
+    Use this tool whenever a buyer asks for a bulk/tiered price calculation or landed cost estimate
+    based on a known base unit price. Do not compute multi-step discounts or totals mentally;
+    always invoke this tool and clearly state that the result is a reference estimate pending formal PI.
+execution:
+  python:
+    path: calculate_quote.py
+    attr: EstimateTradeQuote

@@ -1,0 +1,121 @@
+apiVersion: v1
+kind: Plugin
+metadata:
+  author: guwen123456
+  name: CrossBorderCS
+  repository: https://github.com/guwen123456/langbot-crossborder-cs
+  version: 0.1.0
+  description:
+    en_US: "Cross-border & foreign trade AI customer service kit: multilingual intent detection, contact extraction, tier quote estimation, inquiry capture, and Feishu/WeCom/DingTalk handoff alerts."
+    zh_Hans: "跨境与外贸 AI 客服套件：多语言询盘识别、联系方式自动提取、阶梯报价估算、询盘入库以及飞书/企微/钉钉实时转人工告警。"
+  label:
+    en_US: Cross-Border Trade CS Kit
+    zh_Hans: 跨境外贸 AI 客服套件
+  icon: assets/icon.svg
+spec:
+  permissions:
+    capabilities: [storage.plugin]
+  config:
+    - name: webhook_url
+      type: secret
+      required: false
+      label:
+        en_US: Alert Webhook URL
+        zh_Hans: 销售/客服告警 Webhook 地址
+      description:
+        en_US: "Feishu, WeCom, DingTalk, or generic JSON webhook URL for high-intent inquiry and human handoff alerts."
+        zh_Hans: "支持飞书、企业微信、钉钉或通用 JSON Webhook，用于推送高意向询盘与转人工告警。"
+    - name: webhook_type
+      type: select
+      default: auto
+      options:
+        - name: auto
+          label:
+            en_US: Auto Detect
+            zh_Hans: 自动识别
+        - name: feishu
+          label:
+            en_US: Feishu / Lark
+            zh_Hans: 飞书 / Lark
+        - name: wecom
+          label:
+            en_US: WeCom
+            zh_Hans: 企业微信
+        - name: dingtalk
+          label:
+            en_US: DingTalk
+            zh_Hans: 钉钉
+        - name: generic
+          label:
+            en_US: Generic JSON
+            zh_Hans: 通用 JSON
+      label:
+        en_US: Webhook Format
+        zh_Hans: Webhook 格式
+    - name: handoff_keywords
+      type: text
+      default: "human agent,live agent,speak to human,complaint,refund,chargeback,damaged,lawsuit,urgent,oem,odm,container,full container,人工,转人工,投诉,退款,差评,货损,急单,整柜,定制大单"
+      label:
+        en_US: Human Handoff Keywords
+        zh_Hans: 转人工/高优告警关键词
+      description:
+        en_US: "Comma-separated keywords that immediately trigger a human handoff alert."
+        zh_Hans: "逗号分隔；命中任意关键词将立即推送人工介入告警。"
+    - name: inquiry_keywords
+      type: text
+      default: "moq,fob,cif,ddp,exw,quotation,quote,price list,wholesale,bulk order,sample,lead time,catalog,catalogue,cotización,precio,devis,angebot,报价,报价单,起订量,样品,货期,批发,采购,拿样"
+      label:
+        en_US: Trade Inquiry Keywords
+        zh_Hans: 外贸询盘关键词
+      description:
+        en_US: "Comma-separated keywords used to detect commercial trade inquiry intent."
+        zh_Hans: "逗号分隔；用于自动识别外贸询盘与采购意向。"
+    - name: business_hours_tz
+      type: string
+      default: "Asia/Shanghai"
+      label:
+        en_US: Operations Timezone
+        zh_Hans: 人工值班时区
+      description:
+        en_US: "IANA timezone name (e.g. Asia/Shanghai) used to tag after-hours inquiries."
+        zh_Hans: "用于判断当前是否处于夜间/时差值守时段，默认 Asia/Shanghai。"
+    - name: business_hours_range
+      type: string
+      default: "09:00-18:30"
+      label:
+        en_US: Human Shift Hours
+        zh_Hans: 人工值班时段
+      description:
+        en_US: "24-hour range in HH:MM-HH:MM format. Messages outside this window are tagged as After-Hours."
+        zh_Hans: "24 小时制格式 HH:MM-HH:MM，超出该时段自动标记为夜间/时差值守。"
+    - name: cooldown_seconds
+      type: integer
+      default: 300
+      label:
+        en_US: Alert Cooldown (seconds)
+        zh_Hans: 同会话告警冷却时间（秒）
+      description:
+        en_US: "Minimum interval between automatic alerts for the same conversation and alert type."
+        zh_Hans: "同一会话同类型告警的最小推送间隔，防止刷屏。"
+    - name: default_currency
+      type: string
+      default: "USD"
+      label:
+        en_US: Default Quote Currency
+        zh_Hans: 默认报价币种
+      description:
+        en_US: "Default currency code used by the trade quote estimator tool (e.g. USD, EUR, CNY)."
+        zh_Hans: "阶梯报价工具默认使用的结算币种（如 USD、EUR、CNY）。"
+  components:
+    EventListener:
+      fromDirs:
+        - path: components/event_listener/
+    Tool:
+      fromDirs:
+        - path: components/tools/
+execution:
+  python:
+    path: main.py
+    attr: CrossBorderCS
+  sharedRuntime: shared-runtime-v1
+  componentModel: stateless-v1

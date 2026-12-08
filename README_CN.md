@@ -1,3 +1,9 @@
+> **🚀 跨境外贸 AI 客服商业交付改造版（基于 [langbot-app/LangBot](https://github.com/langbot-app/LangBot) v4.12.0 · Apache 2.0 协议）**
+>
+> - **专属插件**：[`plugins/misc/CrossBorderCS/`](plugins/misc/CrossBorderCS/) — 多语言询盘识别、联系方式自动提取、夜间时差标记、飞书/企微/钉钉转人工告警、大模型阶梯报价计算与询盘登记工具。
+> - **行业场景包**：[`solutions/cross-border-cs/`](solutions/cross-border-cs/) — B2B 外贸 / B2C 跨境独立站提示词、4 份知识库模板与 24 小时夜间值守 SOP。
+> - **商业交付套件**：[`deploy/`](deploy/) 与 [`DEPLOYMENT_CN.md`](DEPLOYMENT_CN.md) — 生产级 Docker Compose（含日志轮转与可选 PostgreSQL）、`.env.example`、Linux/Windows 一键初始化与自动备份脚本。
+
 <p align="center">
 <a href="https://langbot.app">
 <img width="130" src="res/logo-blue.png" alt="LangBot"/>

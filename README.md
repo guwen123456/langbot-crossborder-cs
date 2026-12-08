@@ -1,3 +1,10 @@
+> **🚀 Cross-Border & Foreign Trade AI Customer Service Commercial Edition (Based on [langbot-app/LangBot](https://github.com/langbot-app/LangBot) v4.12.0 · Apache-2.0)**
+>
+> - **中文商业交付手册**：[`DEPLOYMENT_CN.md`](DEPLOYMENT_CN.md) ｜ [`README_CN.md`](README_CN.md)
+> - **Cross-Border CS Plugin**：[`plugins/misc/CrossBorderCS/`](plugins/misc/CrossBorderCS/) — Multilingual inquiry detection, contact extraction, after-hours tagging, Feishu/WeCom/DingTalk handoff alerts, tiered quote estimator (`estimate_trade_quote`), and structured inquiry capture (`record_crossborder_inquiry`).
+> - **Industry Scenario Kit**：[`solutions/cross-border-cs/`](solutions/cross-border-cs/) — B2B foreign-trade & B2C cross-border e-commerce prompts, 4 ready-to-import RAG knowledge base templates, and night-shift SOP.
+> - **Commercial Ops Kit**：[`deploy/`](deploy/) — Production Docker Compose (log rotation + optional PostgreSQL), `.env.example`, and Linux/Windows one-click setup & backup scripts.
+
 <p align="center">
 <a href="https://langbot.app">
 <img width="130" src="res/logo-blue.png" alt="LangBot"/>

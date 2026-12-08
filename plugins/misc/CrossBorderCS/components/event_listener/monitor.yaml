@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: EventListener
+metadata:
+  name: crossborder_monitor
+  label:
+    en_US: Cross-Border CS Monitor
+    zh_Hans: 跨境客服意图与转人工监听
+  description:
+    en_US: Detects multilingual trade inquiries, contact info, and human handoff triggers in private and group chats.
+    zh_Hans: 自动监测私聊与群聊中的多语言外贸询盘、联系方式与转人工/投诉高优信号。
+spec: {}
+execution:
+  python:
+    path: monitor.py
+    attr: CrossBorderMonitor
